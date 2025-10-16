@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ArkadiaSMP</title>
+<style>
+  body {
+    margin: 0;
+    font-family: sans-serif;
+    background: linear-gradient(to bottom, #1e3a8a, #7e22ce, #000);
+    color: #e2e8f0;
+  }
+  aside {
+    width: 240px;
+    background: #000;
+    position: fixed;
+    top: 0;
+    left: 0;
+    height: 100%;
+    padding: 16px;
+    overflow-y: auto;
+  }
+  main {
+    margin-left: 240px;
+    padding: 32px 24px;
+  }
+  button {
+    cursor: pointer;
+    border: none;
+    padding: 8px 12px;
+    margin-bottom: 4px;
+    font-weight: bold;
+    border-radius: 6px;
+  }
+  .gradient-btn {
+    background: linear-gradient(to top right, #3b82f6, #a855f7);
+    color: black;
+  }
+  .black-btn {
+    background: black;
+    color: white;
+    border: 1px solid white;
+  }
+  nav button {
+    margin-right: 8px;
+  }
+  .tab-content {
+    margin-bottom: 16px;
+  }
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 16px;
+    margin-top: 16px;
+  }
+  .card {
+    background: black;
+    color: white;
+    padding: 16px;
+    border-radius: 8px;
+  }
+  footer {
+    margin-top: 48px;
+    background: linear-gradient(to top right, #3b82f6, #a855f7);
+    padding: 16px;
+    border-radius: 8px;
+  }
+  .status-online { color: #4ade80; font-weight: bold; }
+  .status-offline { color: #f87171; font-weight: bold; }
+</style>
+</head>
+<body>
+
+<aside>
+  <h2>Store Menu</h2>
+  <button id="toggle-lifesteal" class="gradient-btn">Lifesteal ▼</button>
+  <div id="lifesteal-menu" style="display:none; margin-bottom: 8px;">
+    <button class="black-btn" onclick="selectCategory('lifesteal','ranks')">Ranks</button>
+    <button class="black-btn" onclick="selectCategory('lifesteal','lootboxes')">Lootboxes</button>
+  </div>
+
+  <button id="toggle-survival" class="gradient-btn">Survival ▼</button>
+  <div id="survival-menu" style="display:none; margin-bottom: 8px;">
+    <button class="black-btn" onclick="selectCategory('survival','ranks')">Ranks</button>
+    <button class="black-btn" onclick="selectCategory('survival','lootboxes')">Lootboxes</button>
+  </div>
+</aside>
+
+<main>
+  <nav>
+    <button onclick="selectTab('Home')">Home</button>
+    <button onclick="selectTab('Rules')">Rules</button>
+    <button onclick="selectTab('Vote')">Vote</button>
+    <button onclick="selectTab('Content')">Content</button>
+    <button onclick="selectTab('Trade')">Trade</button>
+    <button onclick="selectTab('Market')">Market</button>
+  </nav>
+
+  <div class="tab-content" id="tab-content">
+    Welcome to ArkadiaSMP! Build, explore, and conquer your world.
+  </div>
+
+  <div>
+    <button class="gradient-btn" onclick="window.location.href='arkadiasmp.falixsrv.me'">Play Now</button>
+    <button class="gradient-btn" onclick="window.open('https://discord.gg/vtNBsG77','_blank')">Join Discord</button>
+  </div>
+
+  <p id="server-status">Status: Loading...</p>
+
+  <div class="cards" id="cards-container"></div>
+
+  <footer>
+    <h3>About Us</h3>
+    <p>Join our growing ArkadiaSMP community for Lifesteal & Survival adventures!</p>
+    <p>🌐 How to Join: Java: arkadiasmp.falixsrv.me | Bedrock: IP arkadiasmp.falixsrv.me, Port 19132</p>
+  </footer>
+</main>
+
+<!-- ⭐ Added for Stripe -->
+<script src="https://js.stripe.com/v3/"></script>
+
+<script>
+const data = {
+  lifesteal: {
+    ranks: [
+      { name: 'Adventurer', price: 0, perks: 'Basic Starter Rank' },
+      { name: 'Warrior', price: 7, perks: 'Extra loot and sethome' },
+      { name: 'Champion', price: 15, perks: 'VIP rank with bonuses' },
+      { name: 'Hero', price: 25, perks: 'Exclusive features and tags' },
+      { name: 'Legend', price: 40, perks: 'Top-tier rank with all perks' }
+    ],
+    lootboxes: [
+      { name: 'Bronze Box', price: 2.75, rewards: 'Basic rewards and gear' },
+      { name: 'Iron Box', price: 6.5, rewards: 'Better rewards' },
+      { name: 'Gold Box', price: 12, rewards: 'Premium loot' },
+      { name: 'Diamond Box', price: 20, rewards: 'High-tier loot' },
+      { name: 'Netherite Box', price: 35, rewards: 'Exclusive rare drops' }
+    ]
+  },
+  survival: {
+    ranks: [
+      { name: 'Citizen', price: 0, perks: 'Basic Starter Rank' },
+      { name: 'Mayor', price: 7, perks: 'Extra homes and kits' },
+      { name: 'Baron', price: 15, perks: 'VIP rank with bonuses' },
+      { name: 'Duke', price: 25, perks: 'Exclusive commands and features' },
+      { name: 'King', price: 40, perks: 'All features unlocked' }
+    ],
+    lootboxes: [
+      { name: 'Bronze Box', price: 2.75, rewards: 'Basic materials and items' },
+      { name: 'Iron Box', price: 6.5, rewards: 'Improved rewards' },
+      { name: 'Gold Box', price: 12, rewards: 'High-quality loot' },
+      { name: 'Diamond Box', price: 20, rewards: 'Top-tier rewards' },
+      { name: 'Netherite Box', price: 35, rewards: 'Legendary rewards and rares' }
+    ]
+  }
+};
+
+const tabContent = {
+  Home: "Welcome to ArkadiaSMP! Build, explore, and conquer your world.",
+  Rules: "No griefing, respect others, have fun, and keep chat friendly.",
+  Vote: "Vote daily to earn free lootboxes and rank upgrades!",
+  Content: "Explore builds, events, and clips shared by our amazing players.",
+  Trade: "Safely trade and exchange resources with other players.",
+  Market: "Purchase ranks, lootboxes, and unique items here!"
+};
+
+let currentTab = 'Home';
+let currentMode = 'lifesteal';
+let currentCat = 'ranks';
+const stripe = Stripe('pk_test_YOUR_PUBLIC_KEY'); // ⭐ Replace with your Stripe publishable key
+
+function selectTab(tab) {
+  currentTab = tab;
+  document.getElementById('tab-content').textContent = tabContent[tab];
+}
+
+function selectCategory(mode, cat) {
+  currentMode = mode;
+  currentCat = cat;
+  renderItems();
+}
+
+function renderItems() {
+  const container = document.getElementById('cards-container');
+  container.innerHTML = '';
+  data[currentMode][currentCat].forEach(item => {
+    const card = document.createElement('div');
+    card.className = 'card';
+    const priceText = item.price > 0 ? `£${item.price}` : 'Free';
+    card.innerHTML = `
+      <div><strong>${item.name}</strong></div>
+      <div style="font-size:1.5em;font-weight:bold">${priceText}</div>
+      <div>${item.perks || item.rewards}</div>
+      ${item.price > 0 
+        ? `<button class="gradient-btn" onclick="buyItem('${item.name}', ${item.price})">Buy</button>` 
+        : ''
+      }
+    `;
+    container.appendChild(card);
+  });
+}
+
+// ⭐ Added payment handler
+async function buyItem(name, price) {
+  try {
+    const response = await fetch('/create-checkout-session', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ itemName: name, amount: price })
+    });
+    const session = await response.json();
+    await stripe.redirectToCheckout({ sessionId: session.id });
+  } catch (err) {
+    alert('Payment failed. Please try again later.');
+  }
+}
+
+// Toggle dropdowns
+document.getElementById('toggle-lifesteal').onclick = () => {
+  const menu = document.getElementById('lifesteal-menu');
+  menu.style.display = menu.style.display === 'none' ? 'block' : 'none';
+  document.getElementById('toggle-lifesteal').textContent = `Lifesteal ${menu.style.display==='none'?'▼':'▲'}`;
+};
+document.getElementById('toggle-survival').onclick = () => {
+  const menu = document.getElementById('survival-menu');
+  menu.style.display = menu.style.display === 'none' ? 'block' : 'none';
+  document.getElementById('toggle-survival').textContent = `Survival ${menu.style.display==='none'?'▼':'▲'}`;
+};
+
+// Fetch server status
+fetch('https://api.mcsrvstat.us/2/arkadiasmp.falixsrv.me')
+  .then(res => res.json())
+  .then(d => {
+    const statusEl = document.getElementById('server-status');
+    if(d.online) {
+      statusEl.innerHTML = `Status: <span class="status-online">${d.players?.online || 0} Online</span>`;
+    } else {
+      statusEl.innerHTML = `Status: <span class="status-offline">Offline</span>`;
+    }
+  })
+  .catch(() => {
+    document.getElementById('server-status').innerHTML = `Status: <span class="status-offline">Offline</span>`;
+  });
+
+renderItems(); // Initial render
+</script>
+
+</body>
+</html>
